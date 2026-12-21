@@ -1,0 +1,220 @@
+-- Sentence boundaries: UAX #29 section 5, as the crate implements it in
+-- `src/sentence.rs`.
+--
+-- The crate keeps the last four "parts" of the text read so far -- a run of
+-- closing punctuation or of spaces counts as one part -- and decides each
+-- boundary from them, looking ahead only for SB8.
+--
+-- Copyright 2012-2025 The Rust Project Developers, and the Idyll port's
+-- authors. Dual-licensed under Apache-2.0 or MIT: see COPYRIGHT.
+
+use Std.Collections.Vector as V
+use UnicodeSegmentation.Lookup (sentenceCat)
+use Std.Collections.Vector (Vector)
+use UnicodeSegmentation.Text (Text, count, codeAt)
+
+-- The categories, numbered as `Tables.idl` numbers them.
+scATerm : Int
+scATerm = 0
+
+scAny : Int
+scAny = 1
+
+scCR : Int
+scCR = 2
+
+scClose : Int
+scClose = 3
+
+scExtend : Int
+scExtend = 4
+
+scFormat : Int
+scFormat = 5
+
+scLF : Int
+scLF = 6
+
+scLower : Int
+scLower = 7
+
+scNumeric : Int
+scNumeric = 8
+
+scOLetter : Int
+scOLetter = 9
+
+scSContinue : Int
+scSContinue = 10
+
+scSTerm : Int
+scSTerm = 11
+
+scSep : Int
+scSep = 12
+
+scSp : Int
+scSp = 13
+
+scUpper : Int
+scUpper = 14
+
+-- The parts.
+pSot : Int
+pSot = 0
+
+pEot : Int
+pEot = 1
+
+pOther : Int
+pOther = 2
+
+pCR : Int
+pCR = 3
+
+pLF : Int
+pLF = 4
+
+pSep : Int
+pSep = 5
+
+pATerm : Int
+pATerm = 6
+
+pUpperLower : Int
+pUpperLower = 7
+
+pClosePlus : Int
+pClosePlus = 8
+
+pSpPlus : Int
+pSpPlus = 9
+
+pSTerm : Int
+pSTerm = 10
+
+partOf : Int -> Int
+partOf c =
+  if c == scCR
+    then pCR
+    else if c == scLF
+      then pLF
+      else if c == scSep
+        then pSep
+        else if c == scATerm
+          then pATerm
+          else if c == scUpper or c == scLower
+            then pUpperLower
+            else if c == scClose
+              then pClosePlus
+              else if c == scSp then pSpPlus else if c == scSTerm then pSTerm else pOther
+
+-- The state is the last four parts, oldest first.
+initial : (Int, Int, Int, Int)
+initial = (pSot, pSot, pSot, pSot)
+
+advance : (Int, Int, Int, Int) -> Int -> (Int, Int, Int, Int)
+advance state c =
+  case state of
+    (_, p1, p2, p3) ->
+      if (p3 == pClosePlus and c == scClose) or (p3 == pSpPlus and c == scSp)
+        then state
+        else (p1, p2, p3, partOf c)
+
+part : (Int, Int, Int, Int) -> Int -> Int
+part state k =
+  case state of
+    (p0, p1, p2, p3) -> if k == 0 then p0 else if k == 1 then p1 else if k == 2 then p2 else p3
+
+last : (Int, Int, Int, Int) -> Int
+last state = part state 3
+
+isTerm : Int -> Bool
+isTerm p = p == pSTerm or p == pATerm
+
+isBreakLike : Int -> Bool
+isBreakLike c = c == scSep or c == scCR or c == scLF
+
+-- Skip back over a run of spaces and then of closers, as SB8 and SB8a do.
+beforeSpClose : (Int, Int, Int, Int) -> Int
+beforeSpClose state =
+  let k = if last state == pSpPlus then 2 else 3 in if part state k == pClosePlus then k - 1 else k
+
+-- SB8: an ATerm, then closers and spaces, then no letter of any case before a
+-- lower-case one, is not a boundary.
+@terminating
+lowerAhead : Text -> Int -> Bool
+lowerAhead t i =
+  if i >= count t
+    then False
+    else let
+      c = sentenceCat (codeAt t i)
+    in if c == scLower
+      then True
+      else if c == scOLetter or c == scUpper or isBreakLike c or c == scSTerm or c == scATerm
+        then False
+        else lowerAhead t (i + 1)
+
+matchSb8 : (Int, Int, Int, Int) -> Text -> Int -> Bool
+matchSb8 state t i = part state (beforeSpClose state) == pATerm and lowerAhead t i
+
+matchSb8a : (Int, Int, Int, Int) -> Bool
+matchSb8a state = isTerm (part state (beforeSpClose state))
+
+matchSb9 : (Int, Int, Int, Int) -> Bool
+matchSb9 state = isTerm (part state (if last state == pClosePlus then 2 else 3))
+
+matchSb11 : (Int, Int, Int, Int) -> Bool
+matchSb11 state =
+  let
+    p = last state
+  in let
+    k1 = if p == pSep or p == pCR or p == pLF then 2 else 3
+  in let
+    k2 = if part state k1 == pSpPlus then k1 - 1 else k1
+  in let k3 = if part state k2 == pClosePlus then k2 - 1 else k2 in isTerm (part state k3)
+
+-- What character `i`, of category `c`, does: `1` a boundary before it, `0`
+-- none, `2` none and it leaves the state as it was (SB5).
+decide : (Int, Int, Int, Int) -> Int -> Text -> Int -> Int
+decide before c t i =
+  if last before == pSot
+    then 1
+    else if c == scLF and last before == pCR
+      then 0
+      else if last before == pSep or last before == pCR or last before == pLF
+        then 1
+        else if c == scExtend or c == scFormat
+          then 2
+          else if c == scNumeric and last before == pATerm
+            then 0
+            else if c == scUpper and part before 2 == pUpperLower and last before == pATerm
+              then 0
+              else if matchSb8 before t i
+                then 0
+                else if (c == scSContinue or c == scSTerm or c == scATerm) and matchSb8a before
+                  then 0
+                  else if (c == scClose or c == scSp or isBreakLike c) and matchSb9 before
+                    then 0
+                    else if (c == scSp or isBreakLike c) and matchSb8a before
+                      then 0
+                      else if matchSb11 before then 1 else 0
+
+@terminating
+breaksFrom : Text -> Int -> (Int, Int, Int, Int) -> Vector Int -> Vector Int
+breaksFrom t i state out =
+  if i >= count t
+    then (if last state == pSot or last state == pEot then out else V.pushBack out i)
+    else let
+      c = sentenceCat (codeAt t i)
+    in let
+      d = decide state c t i
+    in let
+      next = if d == 2 then state else advance state c
+    in breaksFrom t (i + 1) next (if d == 1 then V.pushBack out i else out)
+
+-- The character index where each sentence bound ends. The crate reports a
+-- break at the start of the text too, which pairs up with the first end.
+@pub(pkg)
+sentenceEnds : Text -> Vector Int
+sentenceEnds t = let breaks = breaksFrom t 0 initial V.empty in V.drop breaks 1

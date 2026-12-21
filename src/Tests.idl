@@ -1,0 +1,168 @@
+-- The port against the crate: every string in `Cases.idl`, whose expected
+-- segmentations came from calling the crate itself, plus a few examples.
+
+use Std.Test (assertEq)
+use Std.Collections.Vector as V
+use Std.Collections.Vector (Vector)
+use Std.Tuple (fst, snd)
+use UnicodeSegmentation.Cases (cases)
+use UnicodeSegmentation.Segment.*
+
+digit : Int -> Int
+digit i = stringByteAt cases i - 48
+
+field : Int -> Int
+field i = (digit i * 64 + digit (i + 1)) * 64 + digit (i + 2)
+
+-- The list at `at`, of items `per` fields long, as its fields in order; and
+-- where it ends.
+readList : Int -> Int -> (Vector Int, Int)
+readList at per =
+  let n = field at * per in (V.map (\k -> field (at + 3 + 3 * k)) (V.range 0 n), at + 3 + 3 * n)
+
+pairUp : Vector Int -> Vector (Int, Int)
+pairUp flat =
+  V.map (\k -> (V.getOr 0 flat (2 * k), V.getOr 0 flat (2 * k + 1))) (V.range 0 (V.len flat / 2))
+
+endOf : (Int, String) -> Int
+endOf p = case p of (at, piece) -> at + stringByteLength piece
+
+spanOf : (Int, String) -> (Int, Int)
+spanOf p = case p of (at, piece) -> (at, at + stringByteLength piece)
+
+sliceOf : String -> (Int, Int) -> String
+sliceOf s p = case p of (a, b) -> stringSlice s a b
+
+slices : String -> Vector (Int, Int) -> Vector String
+slices s pairs = V.map (sliceOf s) pairs
+
+-- What this port says of `s`, in the order `Cases.idl` lists it: two triples.
+actual
+   : String
+  -> ((Vector Int, Vector Int, Vector Int), (Vector (Int, Int), Vector Int, Vector String))
+actual s =
+  ( ( V.map endOf (graphemeIndices True s),
+      V.map endOf (graphemeIndices False s),
+      V.map endOf (splitWordBoundIndices s) ),
+    ( V.map spanOf (unicodeWordIndices s),
+      V.map endOf (splitSentenceBoundIndices s),
+      unicodeSentences s ) )
+
+-- The failures from byte `at` on, as (string, expected, actual).
+@terminating
+check : Int -> List String -> List String
+check at bad =
+  if at >= stringByteLength cases
+    then bad
+    else let
+      len = field at
+    in let
+      s = stringSlice cases (at + 3) (at + 3 + len)
+    in let
+      r1 = readList (at + 3 + len) 1
+    in let
+      r2 = readList (snd r1) 1
+    in let
+      r3 = readList (snd r2) 1
+    in let
+      r4 = readList (snd r3) 2
+    in let
+      r5 = readList (snd r4) 1
+    in let
+      r6 = readList (snd r5) 2
+    in let
+      expected = ((fst r1, fst r2, fst r3), (pairUp (fst r4), fst r5, slices s (pairUp (fst r6))))
+    in let
+      got = actual s
+    in check (snd r6) (if got == expected
+      then bad
+      else "${s:?}: expected ${expected:?}, got ${got:?}" :: bad)
+
+-- How many strings `Cases.idl` holds.
+@terminating
+countFrom : Int -> Int -> Int
+countFrom at n =
+  if at >= stringByteLength cases
+    then n
+    else let
+      len = field at
+    in let
+      r1 = readList (at + 3 + len) 1
+    in let
+      r2 = readList (snd r1) 1
+    in let
+      r3 = readList (snd r2) 1
+    in let
+      r4 = readList (snd r3) 2
+    in let r5 = readList (snd r4) 1 in let r6 = readList (snd r5) 2 in countFrom (snd r6) (n + 1)
+
+-- Failures list the string, then what the crate and this port make of it:
+-- the byte offsets where extended graphemes, legacy graphemes and word bounds
+-- end, the words' (start, end), where sentence bounds end, and the sentences.
+@test
+segmentationsMatchTheCrate : () -> () ! Test
+segmentationsMatchTheCrate u =
+  let
+    n = assertEq (countFrom 0 0) 6552 "strings in Cases.idl"
+  in assertEq (Std.Collections.List.take 5 (Std.Collections.List.reverse (check 0 #[]))) #[
+  ] "strings segmented differently from the crate"
+
+@test
+examples : () -> () ! Test
+examples u =
+  let
+    marks = "a\U00000310e\U00000301o\U00000308\U00000332"
+  in let
+    a =
+      assertEq (graphemes True marks) (V.fromList #[
+        "a\U00000310",
+        "e\U00000301",
+        "o\U00000308\U00000332"
+      ]) "graphemes"
+  in let
+    b =
+      assertEq (unicodeWords "The quick (\"brown\") fox can't jump 32.3 feet, right?") (V.fromList #[
+        "The",
+        "quick",
+        "brown",
+        "fox",
+        "can't",
+        "jump",
+        "32.3",
+        "feet",
+        "right"
+      ]) "words"
+  in let
+    c =
+      assertEq (splitWordBounds "Hi, you!") (V.fromList #["Hi", ",", " ", "you", "!"]) "word bounds"
+  in let
+    d =
+      assertEq (unicodeSentences "Mr. Fox jumped. [...] The dog was too lazy.") (V.fromList #[
+        "Mr. ",
+        "Fox jumped. ",
+        "The dog was too lazy."
+      ]) "sentences"
+  in let
+    rs = "\U0001F1F7\U0001F1F8"
+  in let
+    io = "\U0001F1EE\U0001F1F4"
+  in let
+    e = assertEq (graphemes True (rs ++ io)) (V.fromList #[rs, io]) "flags"
+  in let
+    f =
+      assertEq (graphemes False "\U00000915\U0000093F") (V.fromList #[
+        "\U00000915",
+        "\U0000093F"
+      ]) "legacy"
+  in let
+    g =
+      assertEq (graphemes True "\U00000915\U0000093F") (V.fromList #[
+        "\U00000915\U0000093F"
+      ]) "extended"
+  in let
+    h = assertEq (nextGraphemeBoundary True 0 "e\U00000301x") (Just 3) "next boundary"
+  in let
+    i = assertEq (prevGraphemeBoundary True 3 "e\U00000301x") (Just 0) "previous boundary"
+  in let
+    j = assertEq (isGraphemeBoundary True 1 "e\U00000301x") False "inside a cluster"
+  in assertEq unicodeVersion (17, 0, 0) "unicode version"
