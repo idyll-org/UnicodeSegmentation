@@ -29,7 +29,7 @@ UnicodeSegmentation = { git = "https://github.com/idyll-org/UnicodeSegmentation"
 
 ## Use
 
-```
+```idris
 use UnicodeSegmentation (graphemes, unicodeWords, unicodeSentences)
 use Std.Collections.Vector (Vector)
 
