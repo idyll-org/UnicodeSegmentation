@@ -94,20 +94,16 @@ pSTerm : Int
 pSTerm = 10
 
 partOf : Int -> Int
-partOf c =
-  if c == scCR
-    then pCR
-    else if c == scLF
-      then pLF
-      else if c == scSep
-        then pSep
-        else if c == scATerm
-          then pATerm
-          else if c == scUpper or c == scLower
-            then pUpperLower
-            else if c == scClose
-              then pClosePlus
-              else if c == scSp then pSpPlus else if c == scSTerm then pSTerm else pOther
+partOf c
+  | c == scCR = pCR
+  | c == scLF = pLF
+  | c == scSep = pSep
+  | c == scATerm = pATerm
+  | c == scUpper or c == scLower = pUpperLower
+  | c == scClose = pClosePlus
+  | c == scSp = pSpPlus
+  | c == scSTerm = pSTerm
+  | otherwise = pOther
 
 -- The state is the last four parts, oldest first.
 initial : (Int, Int, Int, Int)
@@ -144,10 +140,10 @@ beforeSpClose state =
 -- lower-case one, is not a boundary.
 @terminating
 lowerAhead : Text -> Int -> Bool
-lowerAhead t i =
-  if i >= count t
-    then False
-    else let
+lowerAhead t i
+  | i >= count t = False
+  | otherwise =
+    let
       c = sentenceCat (codeAt t i)
     in if c == scLower
       then True
@@ -177,35 +173,26 @@ matchSb11 state =
 -- What character `i`, of category `c`, does: `1` a boundary before it, `0`
 -- none, `2` none and it leaves the state as it was (SB5).
 decide : (Int, Int, Int, Int) -> Int -> Text -> Int -> Int
-decide before c t i =
-  if last before == pSot
-    then 1
-    else if c == scLF and last before == pCR
-      then 0
-      else if last before == pSep or last before == pCR or last before == pLF
-        then 1
-        else if c == scExtend or c == scFormat
-          then 2
-          else if c == scNumeric and last before == pATerm
-            then 0
-            else if c == scUpper and part before 2 == pUpperLower and last before == pATerm
-              then 0
-              else if matchSb8 before t i
-                then 0
-                else if (c == scSContinue or c == scSTerm or c == scATerm) and matchSb8a before
-                  then 0
-                  else if (c == scClose or c == scSp or isBreakLike c) and matchSb9 before
-                    then 0
-                    else if (c == scSp or isBreakLike c) and matchSb8a before
-                      then 0
-                      else if matchSb11 before then 1 else 0
+decide before c t i
+  | last before == pSot = 1
+  | c == scLF and last before == pCR = 0
+  | last before == pSep or last before == pCR or last before == pLF = 1
+  | c == scExtend or c == scFormat = 2
+  | c == scNumeric and last before == pATerm = 0
+  | c == scUpper and part before 2 == pUpperLower and last before == pATerm = 0
+  | matchSb8 before t i = 0
+  | (c == scSContinue or c == scSTerm or c == scATerm) and matchSb8a before = 0
+  | (c == scClose or c == scSp or isBreakLike c) and matchSb9 before = 0
+  | (c == scSp or isBreakLike c) and matchSb8a before = 0
+  | matchSb11 before = 1
+  | otherwise = 0
 
 @terminating
 breaksFrom : Text -> Int -> (Int, Int, Int, Int) -> Vector Int -> Vector Int
-breaksFrom t i state out =
-  if i >= count t
-    then (if last state == pSot or last state == pEot then out else V.pushBack out i)
-    else let
+breaksFrom t i state out
+  | i >= count t = if last state == pSot or last state == pEot then out else V.pushBack out i
+  | otherwise =
+    let
       c = sentenceCat (codeAt t i)
     in let
       d = decide state c t i

@@ -49,13 +49,16 @@ isGraphemeBoundary extended offset s =
 
 @terminating
 seekForward : Text -> Bool -> Int -> Int
-seekForward t extended i =
-  if i >= count t or boundaryBefore t extended i then i else seekForward t extended (i + 1)
+seekForward t extended i
+  | i >= count t or boundaryBefore t extended i = i
+  | otherwise = seekForward t extended (i + 1)
 
 @terminating
 seekBack : Text -> Bool -> Int -> Int
-seekBack t extended i =
-  if i <= 0 then 0 else if boundaryBefore t extended i then i else seekBack t extended (i - 1)
+seekBack t extended i
+  | i <= 0 = 0
+  | boundaryBefore t extended i = i
+  | otherwise = seekBack t extended (i - 1)
 
 -- The first grapheme boundary after byte `offset`, or `Nothing` at the end. For
 -- moving a cursor one character to the right.
