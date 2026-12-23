@@ -11,14 +11,18 @@ record Text = { source : String, chars : Array Char, offsets : Array Int }
 
 -- How many bytes UTF-8 takes for the code point `cp`.
 utf8Len : Int -> Int
-utf8Len cp = if cp < 128 then 1 else if cp < 2048 then 2 else if cp < 65536 then 3 else 4
+utf8Len cp
+  | cp < 128 = 1
+  | cp < 2048 = 2
+  | cp < 65536 = 3
+  | otherwise = 4
 
 @terminating
 offsetsFrom : Array Char -> Int -> Int -> Vector Int -> Vector Int
-offsetsFrom cs i at acc =
-  if i >= arrayLen cs
-    then V.pushBack acc at
-    else offsetsFrom cs (i + 1) (at + utf8Len (charCode (arrayGetOr ' ' cs i))) (V.pushBack acc at)
+offsetsFrom cs i at acc
+  | i >= arrayLen cs = V.pushBack acc at
+  | otherwise =
+    offsetsFrom cs (i + 1) (at + utf8Len (charCode (arrayGetOr ' ' cs i))) (V.pushBack acc at)
 
 @pub(pkg)
 text : String -> Text
@@ -45,10 +49,10 @@ byteAt t i = arrayGetOr 0 t.offsets i
 -- Which character starts at byte `b`, or `0 - 1` if none does.
 @terminating
 charAtFrom : Text -> Int -> Int -> Int -> Int
-charAtFrom t b lo hi =
-  if lo > hi
-    then 0 - 1
-    else let
+charAtFrom t b lo hi
+  | lo > hi = 0 - 1
+  | otherwise =
+    let
       mid = (lo + hi) / 2
     in let
       at = byteAt t mid
@@ -64,10 +68,10 @@ charAt t b = charAtFrom t b 0 (count t)
 -- where it starts in bytes.
 @terminating
 piecesFrom : Text -> Vector Int -> Int -> Int -> Vector (Int, String) -> Vector (Int, String)
-piecesFrom t ends i start out =
-  if i >= V.len ends
-    then out
-    else let
+piecesFrom t ends i start out
+  | i >= V.len ends = out
+  | otherwise =
+    let
       e = V.getOr 0 ends i
     in let
       from = byteAt t start

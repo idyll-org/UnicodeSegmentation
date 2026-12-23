@@ -140,7 +140,10 @@ catAt t i = wordCat (codeAt t i)
 -- Where a bound that stopped at character `i` ends: after it when `take`, and
 -- back at `saved` when a mid-word character found nothing to join.
 stop : Int -> Int -> Bool -> Int -> Int
-stop state i take saved = if isRequire state then saved else if take then i + 1 else i
+stop state i take saved
+  | isRequire state = saved
+  | take = i + 1
+  | otherwise = i
 
 -- The transitions for a character of category `c` in `state`: the new state,
 -- or `0 - 1` to stop before the character, or `0 - 2` to stop after it.
@@ -151,80 +154,61 @@ stopAfter : Int
 stopAfter = 0 - 2
 
 fromLetter : Int -> Int -> Int
-fromLetter state c =
-  if c == wcALetter
-    then sLetter
-    else if c == wcHebrewLetter
-      then sHLetter
-      else if c == wcNumeric
-        then sNumeric
-        else if c == wcExtendNumLet
-          then sExtendNumLet
-          else if c == wcDoubleQuote and state == sHLetter
-            then feRequireHLetter
-            else if c == wcSingleQuote and state == sHLetter
-              then feAcceptQLetter
-              else if c == wcMidLetter or c == wcMidNumLet or c == wcSingleQuote
-                then feRequireLetter
-                else stopBefore
+fromLetter state c
+  | c == wcALetter = sLetter
+  | c == wcHebrewLetter = sHLetter
+  | c == wcNumeric = sNumeric
+  | c == wcExtendNumLet = sExtendNumLet
+  | c == wcDoubleQuote and state == sHLetter = feRequireHLetter
+  | c == wcSingleQuote and state == sHLetter = feAcceptQLetter
+  | c == wcMidLetter or c == wcMidNumLet or c == wcSingleQuote = feRequireLetter
+  | otherwise = stopBefore
 
 fromNumeric : Int -> Int
-fromNumeric c =
-  if c == wcNumeric
-    then sNumeric
-    else if c == wcALetter
-      then sLetter
-      else if c == wcHebrewLetter
-        then sHLetter
-        else if c == wcExtendNumLet
-          then sExtendNumLet
-          else if c == wcMidNum or c == wcMidNumLet or c == wcSingleQuote
-            then feRequireNumeric
-            else stopBefore
+fromNumeric c
+  | c == wcNumeric = sNumeric
+  | c == wcALetter = sLetter
+  | c == wcHebrewLetter = sHLetter
+  | c == wcExtendNumLet = sExtendNumLet
+  | c == wcMidNum or c == wcMidNumLet or c == wcSingleQuote = feRequireNumeric
+  | otherwise = stopBefore
 
 fromKatakana : Int -> Int
-fromKatakana c =
-  if c == wcKatakana then sKatakana else if c == wcExtendNumLet then sExtendNumLet else stopBefore
+fromKatakana c
+  | c == wcKatakana = sKatakana
+  | c == wcExtendNumLet = sExtendNumLet
+  | otherwise = stopBefore
 
 fromExtendNumLet : Int -> Int
-fromExtendNumLet c =
-  if c == wcExtendNumLet
-    then sExtendNumLet
-    else if c == wcALetter
-      then sLetter
-      else if c == wcHebrewLetter
-        then sHLetter
-        else if c == wcNumeric then sNumeric else if c == wcKatakana then sKatakana else stopBefore
+fromExtendNumLet c
+  | c == wcExtendNumLet = sExtendNumLet
+  | c == wcALetter = sLetter
+  | c == wcHebrewLetter = sHLetter
+  | c == wcNumeric = sNumeric
+  | c == wcKatakana = sKatakana
+  | otherwise = stopBefore
 
 fromFormatExtend : Int -> Int -> Int
-fromFormatExtend state c =
-  if state == feRequireNumeric and c == wcNumeric
-    then sNumeric
-    else if (state == feRequireLetter or state == feAcceptQLetter) and c == wcALetter
-      then sLetter
-      else if (state == feRequireLetter or state == feAcceptQLetter) and c == wcHebrewLetter
-        then sHLetter
-        else if state == feRequireHLetter and c == wcHebrewLetter
-          then sHLetter
-          else if state == feAcceptNone or state == feAcceptQLetter then stopBefore else stopAfter
+fromFormatExtend state c
+  | state == feRequireNumeric and c == wcNumeric = sNumeric
+  | (state == feRequireLetter or state == feAcceptQLetter) and c == wcALetter = sLetter
+  | (state == feRequireLetter or state == feAcceptQLetter) and c == wcHebrewLetter = sHLetter
+  | state == feRequireHLetter and c == wcHebrewLetter = sHLetter
+  | state == feAcceptNone or state == feAcceptQLetter = stopBefore
+  | otherwise = stopAfter
 
 fromStart : Int -> Int
-fromStart c =
-  if c == wcALetter
-    then sLetter
-    else if c == wcHebrewLetter
-      then sHLetter
-      else if c == wcNumeric
-        then sNumeric
-        else if c == wcKatakana
-          then sKatakana
-          else if c == wcExtendNumLet
-            then sExtendNumLet
-            else if c == wcRegionalIndicator
-              then sRegionalHalf
-              else if c == wcLF or c == wcNewline
-                then stopAfter
-                else if c == wcZWJ then sZwj else if c == wcWSegSpace then sWSegSpace else stopAfter
+fromStart c
+  | c == wcALetter = sLetter
+  | c == wcHebrewLetter = sHLetter
+  | c == wcNumeric = sNumeric
+  | c == wcKatakana = sKatakana
+  | c == wcExtendNumLet = sExtendNumLet
+  | c == wcRegionalIndicator = sRegionalHalf
+  | c == wcLF or c == wcNewline = stopAfter
+  | c == wcZWJ = sZwj
+  | c == wcWSegSpace = sWSegSpace
+  | otherwise = stopAfter
 
 -- A category the start state has no rule for, which WB999 breaks after unless
 -- formatting or extending characters follow (WB4).
@@ -233,24 +217,16 @@ startsNothing c = fromStart c == stopAfter and c != wcLF and c != wcNewline
 
 -- One step for a character that WB4 and WB3c have not already dealt with.
 transition : Int -> Int -> Bool -> Int
-transition state c skipped =
-  if state == sStart
-    then fromStart c
-    else if state == sWSegSpace
-      then (if c == wcWSegSpace and not skipped then sWSegSpace else stopBefore)
-      else if state == sLetter or state == sHLetter
-        then fromLetter state c
-        else if state == sNumeric
-          then fromNumeric c
-          else if state == sKatakana
-            then fromKatakana c
-            else if state == sExtendNumLet
-              then fromExtendNumLet c
-              else if state == sRegionalHalf
-                then (if c == wcRegionalIndicator then sRegionalFull else stopBefore)
-                else if state == sRegionalFull or state == sZwj or state == sEmoji
-                  then stopBefore
-                  else fromFormatExtend state c
+transition state c skipped
+  | state == sStart = fromStart c
+  | state == sWSegSpace = if c == wcWSegSpace and not skipped then sWSegSpace else stopBefore
+  | state == sLetter or state == sHLetter = fromLetter state c
+  | state == sNumeric = fromNumeric c
+  | state == sKatakana = fromKatakana c
+  | state == sExtendNumLet = fromExtendNumLet c
+  | state == sRegionalHalf = if c == wcRegionalIndicator then sRegionalFull else stopBefore
+  | state == sRegionalFull or state == sZwj or state == sEmoji = stopBefore
+  | otherwise = fromFormatExtend state c
 
 formatFollows : Text -> Int -> Bool
 formatFollows t i = i + 1 < count t and isFormatExtend (catAt t (i + 1))
@@ -259,10 +235,10 @@ formatFollows t i = i + 1 < count t and isFormatExtend (catAt t (i + 1))
 -- when WB4 skipped it; `saved` is where to back up to.
 @terminating
 wordLoop : Text -> Int -> Int -> Int -> Int -> Bool -> Int
-wordLoop t i state prev saved skipped =
-  if i >= count t
-    then stop state (i - 1) True saved
-    else let
+wordLoop t i state prev saved skipped
+  | i >= count t = stop state (i - 1) True saved
+  | otherwise =
+    let
       c = catAt t i
     in if state != sStart and isFormatExtend c
       then wordLoop t (i + 1) state c saved True
@@ -288,8 +264,9 @@ wordEnd t start = wordLoop t start sStart wcAny start False
 
 @terminating
 boundsFrom : Text -> Int -> Vector Int -> Vector Int
-boundsFrom t start out =
-  if start >= count t then out else let e = wordEnd t start in boundsFrom t e (V.pushBack out e)
+boundsFrom t start out
+  | start >= count t = out
+  | otherwise = let e = wordEnd t start in boundsFrom t e (V.pushBack out e)
 
 -- The character index where each word bound ends.
 @pub(pkg)
@@ -300,8 +277,9 @@ wordBoundEnds t = boundsFrom t 0 V.empty
 @terminating
 @pub(pkg)
 anyAlphanumeric : Text -> Int -> Int -> Bool
-anyAlphanumeric t from to =
-  if from >= to then False else isAlphanumeric (codeAt t from) or anyAlphanumeric t (from + 1) to
+anyAlphanumeric t from to
+  | from >= to = False
+  | otherwise = isAlphanumeric (codeAt t from) or anyAlphanumeric t (from + 1) to
 
 -- --- the ASCII segmenter ----------------------------------------------------------------
 --
@@ -327,14 +305,16 @@ byteOf t i = codeAt t i
 
 @terminating
 spaceRun : Text -> Int -> Int
-spaceRun t i = if i < count t and byteOf t i == 32 then spaceRun t (i + 1) else i
+spaceRun t i
+  | i < count t and byteOf t i == 32 = spaceRun t (i + 1)
+  | otherwise = i
 
 @terminating
 coreRun : Text -> Int -> Int
-coreRun t i =
-  if i >= count t
-    then i
-    else let
+coreRun t i
+  | i >= count t = i
+  | otherwise =
+    let
       b = byteOf t i
     in if isCore b or (i + 1 < count t and isInfix b (byteOf t (i - 1)) (byteOf t (i + 1)))
       then coreRun t (i + 1)
@@ -356,10 +336,10 @@ isAsciiFrom t i = i >= count t or (byteOf t i < 128 and isAsciiFrom t (i + 1))
 
 @terminating
 asciiWordsFrom : Text -> Int -> Vector (Int, Int) -> Vector (Int, Int)
-asciiWordsFrom t start out =
-  if start >= count t
-    then out
-    else let
+asciiWordsFrom t start out
+  | start >= count t = out
+  | otherwise =
+    let
       e = asciiEnd t start
     in let
       keep = anyAlphanumeric t start e
@@ -367,10 +347,10 @@ asciiWordsFrom t start out =
 
 @terminating
 unicodeWordsFrom : Text -> Vector Int -> Int -> Int -> Vector (Int, Int) -> Vector (Int, Int)
-unicodeWordsFrom t ends i start out =
-  if i >= V.len ends
-    then out
-    else let
+unicodeWordsFrom t ends i start out
+  | i >= V.len ends = out
+  | otherwise =
+    let
       e = V.getOr 0 ends i
     in let
       keep = anyAlphanumeric t start e
@@ -379,7 +359,6 @@ unicodeWordsFrom t ends i start out =
 -- The words of `t`, as `(start, end)` character indices.
 @pub(pkg)
 wordSpans : Text -> Vector (Int, Int)
-wordSpans t =
-  if isAsciiFrom t 0
-    then asciiWordsFrom t 0 V.empty
-    else unicodeWordsFrom t (wordBoundEnds t) 0 0 V.empty
+wordSpans t
+  | isAsciiFrom t 0 = asciiWordsFrom t 0 V.empty
+  | otherwise = unicodeWordsFrom t (wordBoundEnds t) 0 0 V.empty

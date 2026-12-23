@@ -93,32 +93,20 @@ isControlLike : Int -> Bool
 isControlLike c = c == gcControl or c == gcCR or c == gcLF
 
 checkPair : Int -> Int -> Int
-checkPair before after =
-  if before == gcCR and after == gcLF
-    then notBreak
-    else if isControlLike before
-      then isBreak
-      else if isControlLike after
-        then isBreak
-        else if before == gcL and (after == gcL or after == gcV or after == gcLV or after == gcLVT)
-          then notBreak
-          else if (before == gcLV or before == gcV) and (after == gcV or after == gcT)
-            then notBreak
-            else if (before == gcLVT or before == gcT) and after == gcT
-              then notBreak
-              else if after == gcExtend or after == gcZWJ
-                then notBreak
-                else if after == gcSpacingMark
-                  then breakUnlessExtended
-                  else if before == gcPrepend
-                    then breakUnlessExtended
-                    else if after == gcInCBConsonant
-                      then lookForConjunct
-                      else if before == gcZWJ and after == gcExtendedPictographic
-                        then lookForEmoji
-                        else if before == gcRegionalIndicator and after == gcRegionalIndicator
-                          then countRegional
-                          else isBreak
+checkPair before after
+  | before == gcCR and after == gcLF = notBreak
+  | isControlLike before = isBreak
+  | isControlLike after = isBreak
+  | before == gcL and (after == gcL or after == gcV or after == gcLV or after == gcLVT) = notBreak
+  | (before == gcLV or before == gcV) and (after == gcV or after == gcT) = notBreak
+  | (before == gcLVT or before == gcT) and after == gcT = notBreak
+  | after == gcExtend or after == gcZWJ = notBreak
+  | after == gcSpacingMark = breakUnlessExtended
+  | before == gcPrepend = breakUnlessExtended
+  | after == gcInCBConsonant = lookForConjunct
+  | before == gcZWJ and after == gcExtendedPictographic = lookForEmoji
+  | before == gcRegionalIndicator and after == gcRegionalIndicator = countRegional
+  | otherwise = isBreak
 
 catAt : Text -> Int -> Int
 catAt t i = graphemeCat (codeAt t i)
@@ -127,10 +115,10 @@ catAt t i = graphemeCat (codeAt t i)
 -- then a consonant, means no break.
 @terminating
 conjunctBreak : Text -> Int -> Int -> Bool
-conjunctBreak t i linkers =
-  if i < 0
-    then True
-    else let
+conjunctBreak t i linkers
+  | i < 0 = True
+  | otherwise =
+    let
       cp = codeAt t i
     in if isIncbLinker cp
       then conjunctBreak t (i - 1) (linkers + 1)
@@ -141,17 +129,18 @@ conjunctBreak t i linkers =
 -- How many regional indicators run back from character `i`.
 @terminating
 regionalRun : Text -> Int -> Int -> Int
-regionalRun t i n =
-  if i >= 0 and catAt t i == gcRegionalIndicator then regionalRun t (i - 1) (n + 1) else n
+regionalRun t i n
+  | i >= 0 and catAt t i == gcRegionalIndicator = regionalRun t (i - 1) (n + 1)
+  | otherwise = n
 
 -- GB11, from character `i` back, past the ZWJ: extenders, then an emoji,
 -- means no break.
 @terminating
 emojiBreak : Text -> Int -> Bool
-emojiBreak t i =
-  if i < 0
-    then True
-    else let
+emojiBreak t i
+  | i < 0 = True
+  | otherwise =
+    let
       c = catAt t i
     in if c == gcExtend then emojiBreak t (i - 1) else not (c == gcExtendedPictographic)
 
@@ -175,14 +164,14 @@ boundaryBefore t extended i =
 
 @terminating
 endsFrom : Text -> Bool -> Int -> Vector Int -> Vector Int
-endsFrom t extended i out =
-  if i >= count t
-    then V.pushBack out i
-    else if boundaryBefore t extended i
-      then endsFrom t extended (i + 1) (V.pushBack out i)
-      else endsFrom t extended (i + 1) out
+endsFrom t extended i out
+  | i >= count t = V.pushBack out i
+  | boundaryBefore t extended i = endsFrom t extended (i + 1) (V.pushBack out i)
+  | otherwise = endsFrom t extended (i + 1) out
 
 -- The character index where each cluster ends.
 @pub(pkg)
 graphemeEnds : Text -> Bool -> Vector Int
-graphemeEnds t extended = if count t == 0 then V.empty else endsFrom t extended 1 V.empty
+graphemeEnds t extended
+  | count t == 0 = V.empty
+  | otherwise = endsFrom t extended 1 V.empty

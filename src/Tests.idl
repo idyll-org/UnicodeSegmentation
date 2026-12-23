@@ -51,10 +51,10 @@ actual s =
 -- The failures from byte `at` on, as (string, expected, actual).
 @terminating
 check : Int -> List String -> List String
-check at bad =
-  if at >= stringByteLength cases
-    then bad
-    else let
+check at bad
+  | at >= stringByteLength cases = bad
+  | otherwise =
+    let
       len = field at
     in let
       s = stringSlice cases (at + 3) (at + 3 + len)
@@ -81,10 +81,10 @@ check at bad =
 -- How many strings `Cases.idl` holds.
 @terminating
 countFrom : Int -> Int -> Int
-countFrom at n =
-  if at >= stringByteLength cases
-    then n
-    else let
+countFrom at n
+  | at >= stringByteLength cases = n
+  | otherwise =
+    let
       len = field at
     in let
       r1 = readList (at + 3 + len) 1
