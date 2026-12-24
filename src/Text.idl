@@ -54,7 +54,6 @@ charAtFrom t b lo hi
   | otherwise =
     let
       mid = (lo + hi) / 2
-    in let
       at = byteAt t mid
     in if at == b
       then mid
@@ -73,9 +72,7 @@ piecesFrom t ends i start out
   | otherwise =
     let
       e = V.getOr 0 ends i
-    in let
       from = byteAt t start
-    in let
       to = byteAt t e
     in piecesFrom t ends (i + 1) e (V.pushBack out (from, stringSlice t.source from to))
 

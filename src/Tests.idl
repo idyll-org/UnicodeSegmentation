@@ -56,23 +56,14 @@ check at bad
   | otherwise =
     let
       len = field at
-    in let
       s = stringSlice cases (at + 3) (at + 3 + len)
-    in let
       r1 = readList (at + 3 + len) 1
-    in let
       r2 = readList (snd r1) 1
-    in let
       r3 = readList (snd r2) 1
-    in let
       r4 = readList (snd r3) 2
-    in let
       r5 = readList (snd r4) 1
-    in let
       r6 = readList (snd r5) 2
-    in let
       expected = ((fst r1, fst r2, fst r3), (pairUp (fst r4), fst r5, slices s (pairUp (fst r6))))
-    in let
       got = actual s
     in check (snd r6) (if got == expected
       then bad
@@ -86,15 +77,13 @@ countFrom at n
   | otherwise =
     let
       len = field at
-    in let
       r1 = readList (at + 3 + len) 1
-    in let
       r2 = readList (snd r1) 1
-    in let
       r3 = readList (snd r2) 1
-    in let
       r4 = readList (snd r3) 2
-    in let r5 = readList (snd r4) 1 in let r6 = readList (snd r5) 2 in countFrom (snd r6) (n + 1)
+      r5 = readList (snd r4) 1
+      r6 = readList (snd r5) 2
+    in countFrom (snd r6) (n + 1)
 
 -- Failures list the string, then what the crate and this port make of it:
 -- the byte offsets where extended graphemes, legacy graphemes and word bounds
@@ -112,14 +101,12 @@ examples : () -> () ! Test
 examples u =
   let
     marks = "a\U00000310e\U00000301o\U00000308\U00000332"
-  in let
     a =
       assertEq (graphemes True marks) (V.fromList #[
         "a\U00000310",
         "e\U00000301",
         "o\U00000308\U00000332"
       ]) "graphemes"
-  in let
     b =
       assertEq (unicodeWords "The quick (\"brown\") fox can't jump 32.3 feet, right?") (V.fromList #[
         "The",
@@ -132,37 +119,27 @@ examples u =
         "feet",
         "right"
       ]) "words"
-  in let
     c =
       assertEq (splitWordBounds "Hi, you!") (V.fromList #["Hi", ",", " ", "you", "!"]) "word bounds"
-  in let
     d =
       assertEq (unicodeSentences "Mr. Fox jumped. [...] The dog was too lazy.") (V.fromList #[
         "Mr. ",
         "Fox jumped. ",
         "The dog was too lazy."
       ]) "sentences"
-  in let
     rs = "\U0001F1F7\U0001F1F8"
-  in let
     io = "\U0001F1EE\U0001F1F4"
-  in let
     e = assertEq (graphemes True (rs ++ io)) (V.fromList #[rs, io]) "flags"
-  in let
     f =
       assertEq (graphemes False "\U00000915\U0000093F") (V.fromList #[
         "\U00000915",
         "\U0000093F"
       ]) "legacy"
-  in let
     g =
       assertEq (graphemes True "\U00000915\U0000093F") (V.fromList #[
         "\U00000915\U0000093F"
       ]) "extended"
-  in let
     h = assertEq (nextGraphemeBoundary True 0 "e\U00000301x") (Just 3) "next boundary"
-  in let
     i = assertEq (prevGraphemeBoundary True 3 "e\U00000301x") (Just 0) "previous boundary"
-  in let
     j = assertEq (isGraphemeBoundary True 1 "e\U00000301x") False "inside a cluster"
   in assertEq unicodeVersion (17, 0, 0) "unicode version"
