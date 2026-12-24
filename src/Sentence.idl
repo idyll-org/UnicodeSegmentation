@@ -164,11 +164,10 @@ matchSb11 : (Int, Int, Int, Int) -> Bool
 matchSb11 state =
   let
     p = last state
-  in let
     k1 = if p == pSep or p == pCR or p == pLF then 2 else 3
-  in let
     k2 = if part state k1 == pSpPlus then k1 - 1 else k1
-  in let k3 = if part state k2 == pClosePlus then k2 - 1 else k2 in isTerm (part state k3)
+    k3 = if part state k2 == pClosePlus then k2 - 1 else k2
+  in isTerm (part state k3)
 
 -- What character `i`, of category `c`, does: `1` a boundary before it, `0`
 -- none, `2` none and it leaves the state as it was (SB5).
@@ -194,9 +193,7 @@ breaksFrom t i state out
   | otherwise =
     let
       c = sentenceCat (codeAt t i)
-    in let
       d = decide state c t i
-    in let
       next = if d == 2 then state else advance state c
     in breaksFrom t (i + 1) next (if d == 1 then V.pushBack out i else out)
 

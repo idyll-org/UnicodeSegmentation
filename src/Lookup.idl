@@ -28,7 +28,6 @@ searchFrom table size cp lo hi
   | otherwise =
     let
       mid = (lo + hi) / 2
-    in let
       at = mid * size
     in if cp < codePoint table at
       then searchFrom table size cp lo mid

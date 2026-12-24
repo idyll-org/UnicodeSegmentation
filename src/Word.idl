@@ -341,7 +341,6 @@ asciiWordsFrom t start out
   | otherwise =
     let
       e = asciiEnd t start
-    in let
       keep = anyAlphanumeric t start e
     in asciiWordsFrom t e (if keep then V.pushBack out (start, e) else out)
 
@@ -352,7 +351,6 @@ unicodeWordsFrom t ends i start out
   | otherwise =
     let
       e = V.getOr 0 ends i
-    in let
       keep = anyAlphanumeric t start e
     in unicodeWordsFrom t ends (i + 1) e (if keep then V.pushBack out (start, e) else out)
 
