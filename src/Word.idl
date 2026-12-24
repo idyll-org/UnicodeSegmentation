@@ -321,14 +321,13 @@ coreRun t i
       else i
 
 asciiEnd : Text -> Int -> Int
-asciiEnd t i =
-  let
+asciiEnd t i
+  | b == 32 = spaceRun t (i + 1)
+  | isCore b = coreRun t (i + 1)
+  | b == 13 and i + 1 < count t and byteOf t (i + 1) == 10 = i + 2
+  | otherwise = i + 1
+  where
     b = byteOf t i
-  in if b == 32
-    then spaceRun t (i + 1)
-    else if isCore b
-      then coreRun t (i + 1)
-      else if b == 13 and i + 1 < count t and byteOf t (i + 1) == 10 then i + 2 else i + 1
 
 @terminating
 isAsciiFrom : Text -> Int -> Bool

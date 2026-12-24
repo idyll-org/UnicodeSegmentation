@@ -40,11 +40,13 @@ graphemeIndices extended s = let t = text s in piecesWithOffsets t (graphemeEnds
 -- end of the string are; an offset inside a character is not.
 @pub
 isGraphemeBoundary : Bool -> Int -> String -> Bool
-isGraphemeBoundary extended offset s =
-  let
+isGraphemeBoundary extended offset s
+  | i < 0 = False
+  | i == 0 or i == count t = True
+  | otherwise = boundaryBefore t extended i
+  where
     t = text s
     i = charAt t offset
-  in if i < 0 then False else if i == 0 or i == count t then True else boundaryBefore t extended i
 
 @terminating
 seekForward : Text -> Bool -> Int -> Int

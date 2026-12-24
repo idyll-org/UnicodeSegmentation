@@ -147,20 +147,15 @@ emojiBreak t i
 -- Whether there is a boundary before character `i` of `t`, `0 < i < count t`.
 @pub(pkg)
 boundaryBefore : Text -> Bool -> Int -> Bool
-boundaryBefore t extended i =
-  let
+boundaryBefore t extended i
+  | rule == notBreak = False
+  | rule == isBreak = True
+  | rule == breakUnlessExtended = not extended
+  | rule == lookForConjunct = not extended or conjunctBreak t (i - 1) 0
+  | rule == countRegional = regionalRun t (i - 1) 0 % 2 == 0
+  | otherwise = emojiBreak t (i - 2)
+  where
     rule = checkPair (catAt t (i - 1)) (catAt t i)
-  in if rule == notBreak
-    then False
-    else if rule == isBreak
-      then True
-      else if rule == breakUnlessExtended
-        then not extended
-        else if rule == lookForConjunct
-          then not extended or conjunctBreak t (i - 1) 0
-          else if rule == countRegional
-            then regionalRun t (i - 1) 0 % 2 == 0
-            else emojiBreak t (i - 2)
 
 @terminating
 endsFrom : Text -> Bool -> Int -> Vector Int -> Vector Int
