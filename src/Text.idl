@@ -27,8 +27,7 @@ offsetsFrom cs i at acc
 @pub(pkg)
 text : String -> Text
 text s =
-  let
-    cs = stringToChars s
+  let cs = stringToChars s
   in Text { source = s, chars = cs, offsets = V.toArray (offsetsFrom cs 0 0 V.empty) }
 
 -- How many characters `t` has.
@@ -52,9 +51,8 @@ charAtFrom : Text -> Int -> Int -> Int -> Int
 charAtFrom t b lo hi
   | lo > hi = 0 - 1
   | otherwise =
-    let
-      mid = (lo + hi) / 2
-      at = byteAt t mid
+    let mid = (lo + hi) / 2
+        at = byteAt t mid
     in if at == b
       then mid
       else if at < b then charAtFrom t b (mid + 1) hi else charAtFrom t b lo (mid - 1)
@@ -70,10 +68,9 @@ piecesFrom : Text -> Vector Int -> Int -> Int -> Vector (Int, String) -> Vector 
 piecesFrom t ends i start out
   | i >= V.len ends = out
   | otherwise =
-    let
-      e = V.getOr 0 ends i
-      from = byteAt t start
-      to = byteAt t e
+    let e = V.getOr 0 ends i
+        from = byteAt t start
+        to = byteAt t e
     in piecesFrom t ends (i + 1) e (V.pushBack out (from, stringSlice t.source from to))
 
 @pub(pkg)
