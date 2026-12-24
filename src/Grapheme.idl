@@ -118,8 +118,7 @@ conjunctBreak : Text -> Int -> Int -> Bool
 conjunctBreak t i linkers
   | i < 0 = True
   | otherwise =
-    let
-      cp = codeAt t i
+    let cp = codeAt t i
     in if isIncbLinker cp
       then conjunctBreak t (i - 1) (linkers + 1)
       else if isIncbExtend cp
@@ -140,8 +139,7 @@ emojiBreak : Text -> Int -> Bool
 emojiBreak t i
   | i < 0 = True
   | otherwise =
-    let
-      c = catAt t i
+    let c = catAt t i
     in if c == gcExtend then emojiBreak t (i - 1) else not (c == gcExtendedPictographic)
 
 -- Whether there is a boundary before character `i` of `t`, `0 < i < count t`.
