@@ -120,7 +120,11 @@ advance state c =
 part : (Int, Int, Int, Int) -> Int -> Int
 part state k =
   case state of
-    (p0, p1, p2, p3) -> if k == 0 then p0 else if k == 1 then p1 else if k == 2 then p2 else p3
+    (p0, p1, p2, p3)
+      | k == 0 -> p0
+      | k == 1 -> p1
+      | k == 2 -> p2
+      | otherwise -> p3
 
 last : (Int, Int, Int, Int) -> Int
 last state = part state 3
