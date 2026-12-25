@@ -147,8 +147,7 @@ lowerAhead : Text -> Int -> Bool
 lowerAhead t i
   | i >= count t = False
   | otherwise =
-    let
-      c = sentenceCat (codeAt t i)
+    let c = sentenceCat (codeAt t i)
     in if c == scLower
       then True
       else if c == scOLetter or c == scUpper or isBreakLike c or c == scSTerm or c == scATerm
@@ -166,11 +165,10 @@ matchSb9 state = isTerm (part state (if last state == pClosePlus then 2 else 3))
 
 matchSb11 : (Int, Int, Int, Int) -> Bool
 matchSb11 state =
-  let
-    p = last state
-    k1 = if p == pSep or p == pCR or p == pLF then 2 else 3
-    k2 = if part state k1 == pSpPlus then k1 - 1 else k1
-    k3 = if part state k2 == pClosePlus then k2 - 1 else k2
+  let p = last state
+      k1 = if p == pSep or p == pCR or p == pLF then 2 else 3
+      k2 = if part state k1 == pSpPlus then k1 - 1 else k1
+      k3 = if part state k2 == pClosePlus then k2 - 1 else k2
   in isTerm (part state k3)
 
 -- What character `i`, of category `c`, does: `1` a boundary before it, `0`
@@ -195,10 +193,9 @@ breaksFrom : Text -> Int -> (Int, Int, Int, Int) -> Vector Int -> Vector Int
 breaksFrom t i state out
   | i >= count t = if last state == pSot or last state == pEot then out else V.pushBack out i
   | otherwise =
-    let
-      c = sentenceCat (codeAt t i)
-      d = decide state c t i
-      next = if d == 2 then state else advance state c
+    let c = sentenceCat (codeAt t i)
+        d = decide state c t i
+        next = if d == 2 then state else advance state c
     in breaksFrom t (i + 1) next (if d == 1 then V.pushBack out i else out)
 
 -- The character index where each sentence bound ends. The crate reports a

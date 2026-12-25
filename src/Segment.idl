@@ -66,9 +66,8 @@ seekBack t extended i
 @pub
 nextGraphemeBoundary : Bool -> Int -> String -> Maybe Int
 nextGraphemeBoundary extended offset s =
-  let
-    t = text s
-    i = charAt t offset
+  let t = text s
+      i = charAt t offset
   in if i < 0 or i >= count t then Nothing else Just (byteAt t (seekForward t extended (i + 1)))
 
 -- The last grapheme boundary before byte `offset`, or `Nothing` at the start.
@@ -76,9 +75,8 @@ nextGraphemeBoundary extended offset s =
 @pub
 prevGraphemeBoundary : Bool -> Int -> String -> Maybe Int
 prevGraphemeBoundary extended offset s =
-  let
-    t = text s
-    i = charAt t offset
+  let t = text s
+      i = charAt t offset
   in if i <= 0 then Nothing else Just (byteAt t (seekBack t extended (i - 1)))
 
 -- --- words ------------------------------------------------------------------------------

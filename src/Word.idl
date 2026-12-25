@@ -238,8 +238,7 @@ wordLoop : Text -> Int -> Int -> Int -> Int -> Bool -> Int
 wordLoop t i state prev saved skipped
   | i >= count t = stop state (i - 1) True saved
   | otherwise =
-    let
-      c = catAt t i
+    let c = catAt t i
     in if state != sStart and isFormatExtend c
       then wordLoop t (i + 1) state c saved True
       else if prev == wcZWJ and isPictographic (codeAt t i)
@@ -248,15 +247,13 @@ wordLoop t i state prev saved skipped
           then (if i + 1 < count t and catAt t (i + 1) == wcLF then i + 2 else i + 1)
           else if state == sStart and startsNothing c and formatFollows t i
             then wordLoop t (i + 1) feAcceptNone c saved skipped
-            else let
-              next = transition state c skipped
-            in if next == stopBefore
-              then stop state i False saved
-              else if next == stopAfter
-                then stop state i True saved
-                else let
-                  saved2 = if isRequire next and not (isRequire state) then i else saved
-                in wordLoop t (i + 1) next c saved2 skipped
+            else let next = transition state c skipped
+                 in if next == stopBefore
+                   then stop state i False saved
+                   else if next == stopAfter
+                     then stop state i True saved
+                     else let saved2 = if isRequire next and not (isRequire state) then i else saved
+                          in wordLoop t (i + 1) next c saved2 skipped
 
 -- The character index where the word bound starting at `start` ends.
 wordEnd : Text -> Int -> Int
@@ -314,8 +311,7 @@ coreRun : Text -> Int -> Int
 coreRun t i
   | i >= count t = i
   | otherwise =
-    let
-      b = byteOf t i
+    let b = byteOf t i
     in if isCore b or (i + 1 < count t and isInfix b (byteOf t (i - 1)) (byteOf t (i + 1)))
       then coreRun t (i + 1)
       else i
@@ -338,9 +334,8 @@ asciiWordsFrom : Text -> Int -> Vector (Int, Int) -> Vector (Int, Int)
 asciiWordsFrom t start out
   | start >= count t = out
   | otherwise =
-    let
-      e = asciiEnd t start
-      keep = anyAlphanumeric t start e
+    let e = asciiEnd t start
+        keep = anyAlphanumeric t start e
     in asciiWordsFrom t e (if keep then V.pushBack out (start, e) else out)
 
 @terminating
@@ -348,9 +343,8 @@ unicodeWordsFrom : Text -> Vector Int -> Int -> Int -> Vector (Int, Int) -> Vect
 unicodeWordsFrom t ends i start out
   | i >= V.len ends = out
   | otherwise =
-    let
-      e = V.getOr 0 ends i
-      keep = anyAlphanumeric t start e
+    let e = V.getOr 0 ends i
+        keep = anyAlphanumeric t start e
     in unicodeWordsFrom t ends (i + 1) e (if keep then V.pushBack out (start, e) else out)
 
 -- The words of `t`, as `(start, end)` character indices.

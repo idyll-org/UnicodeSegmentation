@@ -26,9 +26,8 @@ searchFrom : String -> Int -> Int -> Int -> Int -> Int
 searchFrom table size cp lo hi
   | lo >= hi = 0 - 1
   | otherwise =
-    let
-      mid = (lo + hi) / 2
-      at = mid * size
+    let mid = (lo + hi) / 2
+        at = mid * size
     in if cp < codePoint table at
       then searchFrom table size cp lo mid
       else if cp > codePoint table (at + 4) then searchFrom table size cp (mid + 1) hi else at
