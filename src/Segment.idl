@@ -118,7 +118,7 @@ splitSentenceBoundIndices s = let t = text s in piecesWithOffsets t (sentenceEnd
 
 hasAlphanumeric : String -> Bool
 hasAlphanumeric piece =
-  V.any (\c -> isAlphanumeric (charCode c)) (V.fromArray (stringToChars piece))
+  piece |> stringToChars |> V.fromArray |> V.any (\c -> isAlphanumeric (charCode c))
 
 -- The sentences of `s`: the pieces between sentence boundaries that have a
 -- letter or a number in them.
