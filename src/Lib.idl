@@ -12,5 +12,4 @@
 --   unicodeWords "The quick (\"brown\") fox can't jump 32.3 feet, right?"
 --     -- ["The", "quick", "brown", "fox", "can't", "jump", "32.3", "feet", "right"]
 
-@pub
-use UnicodeSegmentation.Segment.*
+@pub use UnicodeSegmentation.Segment.*
