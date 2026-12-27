@@ -7,6 +7,7 @@ use Std.Collections.Vector (Vector)
 use Std.Tuple (fst, snd)
 use UnicodeSegmentation.Cases (cases)
 use UnicodeSegmentation.Segment.*
+use Std.Collections.List (reverse, take)
 
 digit : Int -> Int
 digit i = stringByteAt cases i - 48
@@ -90,8 +91,7 @@ countFrom at n
 segmentationsMatchTheCrate : () -> () ! Test
 segmentationsMatchTheCrate u =
   let n = assertEq (countFrom 0 0) 6552 "strings in Cases.idl"
-  in assertEq (Std.Collections.List.take 5 (Std.Collections.List.reverse (check 0 #[]))) #[
-  ] "strings segmented differently from the crate"
+  in assertEq (take 5 (reverse (check 0 #[]))) #[] "strings segmented differently from the crate"
 
 @test
 examples : () -> () ! Test
