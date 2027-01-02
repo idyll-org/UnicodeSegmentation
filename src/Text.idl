@@ -1,6 +1,9 @@
 -- A string as the segmenters read it: its characters, where each one starts,
 -- and turning boundaries between characters back into pieces of the string.
 
+use Std.Char as C
+use Std.String as S
+use Std.Collections.Array as Array
 use Std.Collections.Vector as V
 use Std.Collections.Vector (Vector)
 
@@ -20,30 +23,30 @@ utf8Len cp
 @terminating
 offsetsFrom : Array Char -> Int -> Int -> Vector Int -> Vector Int
 offsetsFrom cs i at acc
-  | i >= arrayLen cs = V.pushBack acc at
+  | i >= Array.length cs = V.pushBack acc at
   | otherwise =
-    offsetsFrom cs (i + 1) (at + utf8Len (charCode (arrayGetOr ' ' cs i))) (V.pushBack acc at)
+    offsetsFrom cs (i + 1) (at + utf8Len (C.code (Array.getOr ' ' cs i))) (V.pushBack acc at)
 
 @pub(pkg)
 text : String -> Text
 text s =
-  let cs = stringToChars s
+  let cs = S.toCharArray s
   in Text { source = s, chars = cs, offsets = V.toArray (offsetsFrom cs 0 0 V.empty) }
 
 -- How many characters `t` has.
 @pub(pkg)
 count : Text -> Int
-count t = arrayLen t.chars
+count t = Array.length t.chars
 
 -- The code point of character `i`.
 @pub(pkg)
 codeAt : Text -> Int -> Int
-codeAt t i = charCode (arrayGetOr ' ' t.chars i)
+codeAt t i = C.code (Array.getOr ' ' t.chars i)
 
 -- Where character `i` starts, in bytes; `count t` gives the length.
 @pub(pkg)
 byteAt : Text -> Int -> Int
-byteAt t i = arrayGetOr 0 t.offsets i
+byteAt t i = Array.getOr 0 t.offsets i
 
 -- Which character starts at byte `b`, or `0 - 1` if none does.
 @terminating
@@ -71,7 +74,7 @@ piecesFrom t ends i start out
     let e = V.getOr 0 ends i
         from = byteAt t start
         to = byteAt t e
-    in piecesFrom t ends (i + 1) e (V.pushBack out (from, stringSlice t.source from to))
+    in piecesFrom t ends (i + 1) e (V.pushBack out (from, S.slice t.source from to))
 
 @pub(pkg)
 piecesWithOffsets : Text -> Vector Int -> Vector (Int, String)
@@ -80,4 +83,4 @@ piecesWithOffsets t ends = piecesFrom t ends 0 0 V.empty
 -- The bytes of `t` from `from` up to `to`.
 @pub(pkg)
 sliceBytes : Text -> Int -> Int -> String
-sliceBytes t from to = stringSlice t.source from to
+sliceBytes t from to = S.slice t.source from to
