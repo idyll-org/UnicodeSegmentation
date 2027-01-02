@@ -1,6 +1,7 @@
 -- The port against the crate: every string in `Cases.idl`, whose expected
 -- segmentations came from calling the crate itself, plus a few examples.
 
+use Std.String as S
 use Std.Test (assertEq)
 use Std.Collections.Vector as V
 use Std.Collections.Vector (Vector)
@@ -10,7 +11,7 @@ use UnicodeSegmentation.Segment.*
 use Std.Collections.List (reverse, take)
 
 digit : Int -> Int
-digit i = stringByteAt cases i - 48
+digit i = S.byteOrStop cases i - 48
 
 field : Int -> Int
 field i = (digit i * 64 + digit (i + 1)) * 64 + digit (i + 2)
@@ -26,13 +27,13 @@ pairUp flat =
   V.map (\k -> (V.getOr 0 flat (2 * k), V.getOr 0 flat (2 * k + 1))) (V.range 0 (V.len flat / 2))
 
 endOf : (Int, String) -> Int
-endOf p = case p of (at, piece) -> at + stringByteLength piece
+endOf p = case p of (at, piece) -> at + S.byteLength piece
 
 spanOf : (Int, String) -> (Int, Int)
-spanOf p = case p of (at, piece) -> (at, at + stringByteLength piece)
+spanOf p = case p of (at, piece) -> (at, at + S.byteLength piece)
 
 sliceOf : String -> (Int, Int) -> String
-sliceOf s p = case p of (a, b) -> stringSlice s a b
+sliceOf s p = case p of (a, b) -> S.slice s a b
 
 slices : String -> Vector (Int, Int) -> Vector String
 slices s pairs = V.map (sliceOf s) pairs
@@ -53,10 +54,10 @@ actual s =
 @terminating
 check : Int -> List String -> List String
 check at bad
-  | at >= stringByteLength cases = bad
+  | at >= S.byteLength cases = bad
   | otherwise =
     let len = field at
-        s = stringSlice cases (at + 3) (at + 3 + len)
+        s = S.slice cases (at + 3) (at + 3 + len)
         r1 = readList (at + 3 + len) 1
         r2 = readList (snd r1) 1
         r3 = readList (snd r2) 1
@@ -73,7 +74,7 @@ check at bad
 @terminating
 countFrom : Int -> Int -> Int
 countFrom at n
-  | at >= stringByteLength cases = n
+  | at >= S.byteLength cases = n
   | otherwise =
     let len = field at
         r1 = readList (at + 3 + len) 1

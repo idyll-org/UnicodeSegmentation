@@ -2,6 +2,8 @@
 --
 -- Following `Std.String`, the string comes last and offsets are in bytes.
 
+use Std.Char as C
+use Std.String as S
 use Std.Collections.Vector as V
 use Std.Collections.Vector (Vector)
 use Std.Tuple (snd)
@@ -118,7 +120,7 @@ splitSentenceBoundIndices s = let t = text s in piecesWithOffsets t (sentenceEnd
 
 hasAlphanumeric : String -> Bool
 hasAlphanumeric piece =
-  piece |> stringToChars |> V.fromArray |> V.any (\c -> isAlphanumeric (charCode c))
+  piece |> S.toCharArray |> V.fromArray |> V.any (\c -> isAlphanumeric (C.code c))
 
 -- The sentences of `s`: the pieces between sentence boundaries that have a
 -- letter or a number in them.
